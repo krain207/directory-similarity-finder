@@ -1,0 +1,82 @@
+name: Cross-Platform Build & Release
+
+# 이 워크플로우는 깃허브에서 '수동으로(workflow_dispatch)' 실행 버튼을 누르거나, 
+# 저장소에 'v'로 시작하는 태그(예: v1.0.0)를 푸시했을 때만 작동합니다.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    name: Build for Windows
+    runs-on: windows-latest
+    steps:
+      - name: ✨ 소스 코드 체크아웃 (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 🟢 Node.js 세팅 및 프론트엔드 빌드 (Frontend)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          cd frontend
+          npm install
+          npm run build
+
+      - name: 🐍 Python 3.12 세팅 (Backend & PyInstaller)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 📦 의존성 설치 및 EXE 컴파일 (Build)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pywebview fastapi uvicorn pydantic multipart
+          pyinstaller build.spec --clean --noconfirm
+
+      - name: 🚀 윈도우 결과물 업로드 (Upload Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Directory_Similarity_Finder_Windows
+          path: dist/Directory_Similarity_Finder.exe
+
+  build-macos:
+    name: Build for MacOS
+    runs-on: macos-latest
+    steps:
+      - name: ✨ 소스 코드 체크아웃 (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 🟢 Node.js 세팅 및 프론트엔드 빌드 (Frontend)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          cd frontend
+          npm install
+          npm run build
+
+      - name: 🐍 Python 3.12 세팅 (Backend & PyInstaller)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 📦 의존성 설치 및 APP 컴파일 (Build)
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install pyinstaller pywebview fastapi uvicorn pydantic multipart
+          python3 -m PyInstaller build.spec --clean --noconfirm
+
+      - name: 🤐 Mac 전용 앱 압축 (Zip .app bundle)
+        # Mac의 .app 파일은 사실 폴더이기 때문에 Zip으로 영구 압축해야 다운로드 시 에러가 나지 않습니다.
+        run: |
+          cd dist
+          zip -A -r Directory_Similarity_Finder_Mac.zip Directory_Similarity_Finder.app
+
+      - name: 🚀 맥 결과물 업로드 (Upload Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Directory_Similarity_Finder_MacOS
+          path: dist/Directory_Similarity_Finder_Mac.zip

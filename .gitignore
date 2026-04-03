@@ -1,0 +1,22 @@
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+.env
+
+# Build outputs
+dist/
+build/
+*.exe
+*.app
+*.dmg
+Directory_Similarity_Finder.pkg
+
+# OS
+.DS_Store
+Thumbs.db
